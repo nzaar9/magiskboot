@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cmake (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y cmake
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Run smoke test
+        shell: bash
+        run: |
+          BIN=target/release/magiskboot
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            BIN=target/release/magiskboot.exe
+          fi
+
+          # Help text
+          $BIN help
+
+          # Compress / decompress round-trip
+          echo "hello magiskboot test data" > test_input.txt
+          $BIN compress=gzip test_input.txt test_input.gz
+          $BIN decompress test_input.gz test_output.txt
+          diff test_input.txt test_output.txt
+
+          # XZ round-trip
+          $BIN compress=xz test_input.txt test_input.xz
+          $BIN decompress test_input.xz test_output_xz.txt
+          diff test_input.txt test_output_xz.txt
+
+          # SHA1
+          $BIN sha1 test_input.txt
+
+          # CPIO create and list
+          $BIN cpio test.cpio "mkdir 0755 testdir" "add 0644 testdir/file test_input.txt"
+          $BIN cpio test.cpio "ls"
+          $BIN cpio test.cpio "exists testdir/file"
+
+          echo "All smoke tests passed"

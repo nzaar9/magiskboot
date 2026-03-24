@@ -1,0 +1,41 @@
+[package]
+name = "magiskboot"
+version = "0.1.0"
+edition = "2021"
+description = "Cross-platform magiskboot - Android boot image and ramdisk manipulation tool"
+license = "GPL-3.0"
+
+[[bin]]
+name = "magiskboot"
+path = "src/main.rs"
+
+[dependencies]
+# Compression
+flate2 = { version = "1", features = ["zlib-ng"], default-features = false }
+bzip2 = "0.5"
+lz4_flex = "0.11"
+lzma-rs = { version = "0.3", features = ["stream"] }
+
+# Crypto (for SHA hashing and AVB signing)
+sha1 = "0.10"
+sha2 = "0.10"
+digest = "0.10"
+rsa = { version = "0.9", features = ["sha2"] }
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+p384 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+p521 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+x509-cert = "0.2"
+der = { version = "0.7", features = ["derive", "pem"] }
+ecdsa = { version = "0.16", features = ["signing", "verifying"] }
+signature = "2"
+
+# DTB
+fdt = "0.1"
+
+# OTA payload parsing
+byteorder = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
